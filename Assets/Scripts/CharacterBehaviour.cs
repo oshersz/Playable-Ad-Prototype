@@ -5,26 +5,32 @@ public class CharacterBehaviour : MonoBehaviour
 {
     [SerializeField] float moveSpeed;
     [SerializeField] float jumpForce;
+    [SerializeField] Transform GFX;
     private Rigidbody2D rb2d;
+    private Animator playerAnim;
     private Vector2 moveInput;
 
     private InputAction moveAction;
     private InputAction jumpAction;
     private InputAction dashAction;
+    private InputAction attackAction;
 
     private bool jump;
-    public bool groundCheck;
+    private bool groundCheck;
     private bool usedDash;
     private float dashTimer;
     private float dashCD;
     private float dashDirection;
+    public bool canAttack = true;
 
     private void Start()
     {
         rb2d = GetComponent<Rigidbody2D>();
+        playerAnim = GetComponent<Animator>();
         moveAction = InputSystem.actions.FindAction("Move");
         jumpAction = InputSystem.actions.FindAction("Jump");
         dashAction = InputSystem.actions.FindAction("Sprint");
+        attackAction = InputSystem.actions.FindAction("Attack");
     }
 
     void Update()
@@ -49,6 +55,13 @@ public class CharacterBehaviour : MonoBehaviour
 
             rb2d.constraints = (RigidbodyConstraints2D)6;
         }
+
+        if (attackAction.WasPerformedThisFrame() && canAttack)
+        {
+            playerAnim.Play("Attack",-1,0);
+            canAttack = false;
+        }
+
         if (dashTimer>0)
         {
             transform.Translate(dashDirection * Vector2.right * 2.25f * moveSpeed * Time.deltaTime);
@@ -61,8 +74,15 @@ public class CharacterBehaviour : MonoBehaviour
         }
         else
         {
+            if (moveInput.x>0)
+            {
+                GFX.rotation = Quaternion.identity;
+            }
+            else if (moveInput.x < 0)
+            {
+                GFX.rotation = Quaternion.Euler(0, 180, 0);
+            }
             transform.Translate(moveInput * Vector2.right * moveSpeed * Time.deltaTime);
-
         }
     }
 
@@ -74,6 +94,11 @@ public class CharacterBehaviour : MonoBehaviour
             rb2d.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
             jump = false;
         }
+    }
+
+    public void CanAttack()
+    {
+        canAttack = true;
     }
 
     private void OnDrawGizmos()
